@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpeakSharp — Practice Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --stage:#141B26;        /* deep slate night */
+  --stage-2:#1C2534;
+  --card:#212C3E;
+  --line:#33415A;
+  --ink:#EDEAE2;          /* chalk */
+  --ink-dim:#9AA6B8;
+  --spot:#E8A33D;         /* amber spotlight */
+  --spot-soft:#F2C177;
+  --good:#7FC48A;
+  --warn:#E07856;
+  --serif:"Fraunces",Georgia,serif;
+  --sans:"Public Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--stage);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.55;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 45% at 50% -8%, rgba(232,163,61,.14), transparent 70%);}
+a{color:var(--spot-soft)}
+button{font-family:var(--sans)}
+
+header{max-width:1060px;margin:0 auto;padding:34px 24px 10px;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.wordmark{font-family:var(--serif);font-weight:650;font-size:30px;letter-spacing:.2px}
+.wordmark em{font-style:normal;color:var(--spot)}
+.tagline{color:var(--ink-dim);font-size:14px}
+
+nav{max-width:1060px;margin:14px auto 0;padding:0 24px;display:flex;gap:6px;border-bottom:1px solid var(--line)}
+nav button{background:none;border:none;color:var(--ink-dim);font-size:15px;font-weight:500;
+  padding:10px 16px;cursor:pointer;border-bottom:2px solid transparent}
+nav button.active{color:var(--ink);border-bottom-color:var(--spot)}
+nav button:focus-visible{outline:2px solid var(--spot);outline-offset:2px;border-radius:4px}
+
+main{max-width:1060px;margin:0 auto;padding:26px 24px 80px}
+.panel{display:none}
+.panel.active{display:block}
+.grid{display:grid;gap:18px}
+@media(min-width:860px){.grid.two{grid-template-columns:1fr 1fr}.grid.wide-left{grid-template-columns:1.4fr 1fr}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}
+.card h2{font-family:var(--serif);font-weight:650;font-size:20px;margin-bottom:12px}
+.card h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim);margin:16px 0 8px}
+.muted{color:var(--ink-dim);font-size:14px}
+.mono{font-family:var(--mono)}
+
+.btn{background:var(--spot);color:#1c1608;border:none;border-radius:8px;padding:11px 20px;
+  font-size:15px;font-weight:600;cursor:pointer;transition:transform .06s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--warn);border:1px solid var(--warn)}
+.btn:focus-visible{outline:2px solid var(--spot-soft);outline-offset:2px}
+
+input[type=text],select,textarea{background:var(--stage-2);color:var(--ink);border:1px solid var(--line);
+  border-radius:8px;padding:9px 12px;font-size:14.5px;font-family:var(--sans);width:100%}
+label.field{display:block;font-size:13px;color:var(--ink-dim);margin:12px 0 5px}
+
+/* ---- Practice ---- */
+.topic-box{background:var(--stage-2);border:1px dashed var(--line);border-radius:10px;
+  padding:18px;font-family:var(--serif);font-size:19px;min-height:64px}
+.rec-stage{display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 0 6px}
+.rec-btn{width:88px;height:88px;border-radius:50%;border:2px solid var(--spot);background:transparent;
+  color:var(--spot);font-size:14px;font-weight:600;cursor:pointer;transition:all .15s}
+.rec-btn.live{background:var(--warn);border-color:var(--warn);color:#fff;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(224,120,86,.45)}50%{box-shadow:0 0 0 14px rgba(224,120,86,0)}}
+@media(prefers-reduced-motion:reduce){.rec-btn.live{animation:none}}
+.rec-timer{font-family:var(--mono);font-size:30px;letter-spacing:.05em}
+#levelbar{width:220px;height:6px;background:var(--stage-2);border-radius:3px;overflow:hidden}
+#levelfill{height:100%;width:0%;background:linear-gradient(90deg,var(--good),var(--spot));transition:width .08s}
+.status{font-size:14px;color:var(--ink-dim);min-height:20px;text-align:center}
+
+/* ---- Score dial (signature) ---- */
+.dial-wrap{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.dial{position:relative;width:190px;height:190px;flex:none}
+.dial svg{transform:rotate(-90deg)}
+.dial .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dial .num b{font-family:var(--serif);font-size:52px;font-weight:650;line-height:1}
+.dial .num span{font-size:12px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
+.subs{flex:1;min-width:240px}
+.sub{margin-bottom:10px}
+.sub .row{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:3px}
+.sub .bar{height:7px;background:var(--stage-2);border-radius:4px;overflow:hidden}
+.sub .fill{height:100%;background:var(--spot);border-radius:4px;width:0;transition:width .6s ease}
+
+.tips li{margin:8px 0 8px 18px}
+.transcript{background:var(--stage-2);border:1px solid var(--line);border-radius:10px;padding:16px;
+  max-height:320px;overflow:auto;line-height:1.9;font-size:15px}
+.transcript mark{background:rgba(224,120,86,.28);color:var(--ink);border-radius:3px;padding:0 3px}
+canvas{width:100%;height:170px;background:var(--stage-2);border-radius:10px}
+
+.stat-row{display:flex;gap:24px;flex-wrap:wrap;margin-top:6px}
+.stat b{font-family:var(--mono);font-size:22px;display:block}
+.stat span{font-size:12.5px;color:var(--ink-dim)}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--ink-dim);font-weight:500;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em}
+
+.coach-out{white-space:pre-wrap;background:var(--stage-2);border:1px solid var(--line);
+  border-radius:10px;padding:18px;line-height:1.7;display:none}
+.spinner{display:inline-block;width:15px;height:15px;border:2px solid var(--line);
+  border-top-color:var(--spot);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wordmark">Speak<em>Sharp</em></div>
+  <div class="tagline">Rehearse. Measure. Refine. — your private speaking studio</div>
+</header>
+
+<nav role="tablist">
+  <button class="active" data-tab="practice">Practice</button>
+  <button data-tab="results">Results</button>
+  <button data-tab="progress">Progress</button>
+  <button data-tab="coach">AI Coach</button>
+</nav>
+
+<main>
+
+<!-- ============ PRACTICE ============ -->
+<section class="panel active" id="practice">
+  <div class="grid wide-left">
+    <div class="card">
+      <h2>Record a session</h2>
+      <p class="muted">Speak for 1–5 minutes. When you stop, SpeakSharp transcribes locally and scores your delivery — pace, fillers, pauses, vocal variety, and vocabulary.</p>
+      <div class="rec-stage">
+        <button class="rec-btn" id="recBtn">Record</button>
+        <div class="rec-timer" id="recTimer">0:00</div>
+        <div id="levelbar"><div id="levelfill"></div></div>
+        <div class="status" id="recStatus">Microphone is used locally; nothing leaves your computer.</div>
+      </div>
+      <h3>Or analyze an existing file</h3>
+      <input type="file" id="fileInput" accept="audio/*,video/*">
+      <label class="field" for="labelInput">Session label</label>
+      <input type="text" id="labelInput" placeholder="e.g., Conference intro, take 2">
+      <label class="field" for="modelSel">Transcription accuracy</label>
+      <select id="modelSel">
+        <option value="base" selected>Base — fast, good (default)</option>
+        <option value="small">Small — slower, more accurate</option>
+        <option value="tiny">Tiny — quick draft</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h2>Impromptu topic</h2>
+      <p class="muted">Classic drill: 30 seconds to think, 2 minutes to speak. Structure it as PREP — Point, Reason, Example, Point again.</p>
+      <label class="field" for="catSel">Category</label>
+      <select id="catSel"><option value="">Any category</option></select>
+      <div style="margin:14px 0"><div class="topic-box" id="topicBox">Press “New topic” to draw a card.</div></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="topicBtn">New topic</button>
+        <button class="btn ghost" id="prepBtn">Start 30 s prep timer</button>
+      </div>
+      <div class="rec-timer" id="prepTimer" style="margin-top:12px;font-size:22px"></div>
+      <h3>Warm-ups (2 min before you record)</h3>
+      <ul class="tips" style="font-size:14px">
+        <li>Read one paragraph aloud at half speed, over-articulating every consonant.</li>
+        <li>Say your opening line three ways: neutral, urgent, amused.</li>
+        <li>Hum a siren low→high→low to loosen pitch range.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section class="panel" id="results">
+  <div id="noResult" class="card"><p class="muted">No analysis yet. Record or upload a session in the Practice tab.</p></div>
+  <div id="hasResult" style="display:none">
+    <div class="grid two">
+      <div class="card">
+        <h2>Delivery score</h2>
+        <div class="dial-wrap">
+          <div class="dial">
+            <svg width="190" height="190" viewBox="0 0 190 190" aria-hidden="true">
+              <circle cx="95" cy="95" r="82" fill="none" stroke="var(--stage-2)" stroke-width="14"/>
+              <circle id="dialArc" cx="95" cy="95" r="82" fill="none" stroke="var(--spot)" stroke-width="14"
+                stroke-linecap="round" stroke-dasharray="515" stroke-dashoffset="515"/>
+            </svg>
+            <div class="num"><b id="scoreNum">–</b><span>out of 100</span></div>
+          </div>
+          <div class="subs" id="subScores"></div>
+        </div>
+        <div class="stat-row" id="quickStats"></div>
+      </div>
+      <div class="card">
+        <h2>What to work on</h2>
+        <ul class="tips" id="tipsList"></ul>
+      </div>
+    </div>
+
+    <div class="grid two" style="margin-top:18px">
+      <div class="card">
+        <h2>Pace over time</h2>
+        <canvas id="paceChart" width="480" height="170"></canvas>
+        <p class="muted" style="margin-top:8px">Amber band = the 120–160 wpm sweet spot. Deliberate dips are good; drift is not.</p>
+      </div>
+      <div class="card">
+        <h2>Fillers & pauses</h2>
+        <div id="fillerSummary" class="muted"></div>
+        <h3>Longest pauses</h3>
+        <div id="pauseList" class="muted mono" style="font-size:13px"></div>
+        <h3>Words you leaned on</h3>
+        <div id="repeatList" class="muted mono" style="font-size:13px"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h2>Transcript <span class="muted" style="font-size:13px;font-weight:400">(fillers highlighted)</span></h2>
+      <div class="transcript" id="transcriptBox"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROGRESS ============ -->
+<section class="panel" id="progress">
+  <div class="card">
+    <h2>Score trend</h2>
+    <canvas id="trendChart" width="980" height="170"></canvas>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <h2>Session history</h2>
+    <div style="overflow:auto"><table id="histTable">
+      <thead><tr><th>When</th><th>Label</th><th>Length</th><th>WPM</th><th>Fillers/min</th><th>Score</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div style="margin-top:14px"><button class="btn danger" id="clearHist">Clear history</button></div>
+  </div>
+</section>
+
+<!-- ============ COACH ============ -->
+<section class="panel" id="coach">
+  <div class="card">
+    <h2>AI Coach <span class="muted" style="font-size:13px;font-weight:400">(optional)</span></h2>
+    <p class="muted">Gets qualitative feedback on your latest session: structure, sharper phrasing, and one drill for next time. With a local model, your transcript never leaves your computer.</p>
+    <label class="field" for="providerSel">Provider</label>
+    <select id="providerSel">
+      <option value="ollama" selected>Local model via Ollama (fully offline)</option>
+      <option value="anthropic">Claude via Anthropic API (needs key)</option>
+    </select>
+    <div id="ollamaOpts">
+      <label class="field" for="ollamaModel">Ollama model</label>
+      <input type="text" id="ollamaModel" value="llama3.2:3b" autocomplete="off">
+      <p class="muted" style="margin-top:6px">Pull it once with <span class="mono">ollama pull llama3.2:3b</span>. Bigger machine? Try <span class="mono">qwen3:14b</span>.</p>
+    </div>
+    <div id="anthropicOpts" style="display:none">
+      <label class="field" for="apiKey">API key (or set the ANTHROPIC_API_KEY environment variable and leave blank)</label>
+      <input type="text" id="apiKey" placeholder="sk-ant-…" autocomplete="off">
+    </div>
+    <div style="margin-top:14px"><button class="btn" id="coachBtn">Get feedback on my last session</button></div>
+    <div class="status" id="coachStatus" style="text-align:left;margin-top:10px"></div>
+    <div class="coach-out" id="coachOut" style="margin-top:14px"></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let lastResult = null;
+
+/* ---------- tabs ---------- */
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  $(b.dataset.tab).classList.add("active");
+  if (b.dataset.tab === "progress") loadHistory();
+}));
+
+/* ---------- topics ---------- */
+async function fetchTopic() {
+  const cat = $("catSel").value;
+  const r = await fetch("/api/topics?category=" + encodeURIComponent(cat));
+  const d = await r.json();
+  $("topicBox").textContent = d.topic;
+  if ($("catSel").options.length <= 1) {
+    d.categories.forEach(c => { const o = document.createElement("option"); o.value = c; o.textContent = c; $("catSel").appendChild(o); });
+  }
+}
+$("topicBtn").addEventListener("click", fetchTopic);
+fetch("/api/topics").then(r => r.json()).then(d =>
+  d.categories.forEach(c => { const o = document.createElement("option"); o.value = c; o.textContent = c; $("catSel").appendChild(o); }));
+
+let prepInt = null;
+$("prepBtn").addEventListener("click", () => {
+  clearInterval(prepInt);
+  let s = 30;
+  $("prepTimer").textContent = "Prep: 0:30";
+  prepInt = setInterval(() => {
+    s--;
+    $("prepTimer").textContent = s > 0 ? "Prep: 0:" + String(s).padStart(2, "0") : "Speak now — hit Record!";
+    if (s <= 0) clearInterval(prepInt);
+  }, 1000);
+});
+
+/* ---------- recorder ---------- */
+let mediaRecorder = null, chunks = [], recStart = 0, recInt = null, audioCtx = null, levelRAF = null;
+
+async function startRec() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    chunks = [];
+    const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "";
+    mediaRecorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    mediaRecorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      cancelAnimationFrame(levelRAF); $("levelfill").style.width = "0%";
+      const blob = new Blob(chunks, { type: "audio/webm" });
+      sendForAnalysis(blob, "recording.webm");
+    };
+    mediaRecorder.start(250);
+    recStart = Date.now();
+    recInt = setInterval(() => {
+      const s = Math.floor((Date.now() - recStart) / 1000);
+      $("recTimer").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    }, 250);
+
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = audioCtx.createMediaStreamSource(stream);
+    const an = audioCtx.createAnalyser(); an.fftSize = 512;
+    src.connect(an);
+    const buf = new Uint8Array(an.frequencyBinCount);
+    (function loop() {
+      an.getByteTimeDomainData(buf);
+      let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+      $("levelfill").style.width = Math.min(100, peak * 1.6) + "%";
+      levelRAF = requestAnimationFrame(loop);
+    })();
+
+    $("recBtn").textContent = "Stop"; $("recBtn").classList.add("live");
+    $("recStatus").textContent = "Recording… speak as if the room is full.";
+  } catch (e) {
+    $("recStatus").textContent = "Microphone blocked. Allow mic access for this site and retry.";
+  }
+}
+
+$("recBtn").addEventListener("click", () => {
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    mediaRecorder.stop(); clearInterval(recInt);
+    $("recBtn").textContent = "Record"; $("recBtn").classList.remove("live");
+  } else startRec();
+});
+
+$("fileInput").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (f) sendForAnalysis(f, f.name);
+});
+
+/* ---------- analysis ---------- */
+async function sendForAnalysis(blob, name) {
+  $("recStatus").innerHTML = '<span class="spinner"></span>Transcribing & analyzing… (first ever run downloads a ~150 MB speech model)';
+  const fd = new FormData();
+  fd.append("audio", blob, name);
+  fd.append("model", $("modelSel").value);
+  fd.append("label", $("labelInput").value);
+  try {
+    const r = await fetch("/api/analyze", { method: "POST", body: fd });
+    const d = await r.json();
+    if (!d.ok) { $("recStatus").textContent = d.error || "Analysis failed."; return; }
+    lastResult = d;
+    $("recStatus").textContent = "Done — see the Results tab.";
+    renderResults(d);
+    document.querySelector('nav button[data-tab="results"]').click();
+  } catch (e) {
+    $("recStatus").textContent = "Server error: " + e;
+  }
+}
+
+/* ---------- results rendering ---------- */
+const SUB_LABELS = { pace: "Pace", fillers: "Fluency (fillers)", pauses: "Pauses", variety: "Vocal variety", vocabulary: "Vocabulary" };
+
+function renderResults(d) {
+  $("noResult").style.display = "none";
+  $("hasResult").style.display = "block";
+
+  const score = d.scores.overall;
+  $("scoreNum").textContent = score;
+  const arc = $("dialArc");
+  arc.style.stroke = score >= 75 ? "var(--good)" : score >= 50 ? "var(--spot)" : "var(--warn)";
+  requestAnimationFrame(() => { arc.style.transition = "stroke-dashoffset .8s ease"; arc.style.strokeDashoffset = 515 * (1 - score / 100); });
+
+  $("subScores").innerHTML = Object.entries(d.scores.subscores).map(([k, v]) =>
+    `<div class="sub"><div class="row"><span>${SUB_LABELS[k] || k}</span><span class="mono">${v}</span></div>
+     <div class="bar"><div class="fill" data-w="${v}"></div></div></div>`).join("");
+  requestAnimationFrame(() => document.querySelectorAll(".fill").forEach(f => f.style.width = f.dataset.w + "%"));
+
+  $("quickStats").innerHTML =
+    stat(d.pace.wpm, "words / min") +
+    stat(d.fillers.total, "filler words") +
+    stat(d.pauses.count, "pauses ≥ 0.8 s") +
+    stat(Math.round(d.duration) + " s", "length") +
+    stat(d.vocabulary.unique, "unique words");
+
+  $("tipsList").innerHTML = d.scores.tips.map(t => `<li>${esc(t)}</li>`).join("");
+
+  const f = d.fillers;
+  $("fillerSummary").innerHTML = f.total
+    ? "Detected: " + Object.entries(f.counts).map(([k, v]) => `<b>${esc(k)}</b> ×${v}`).join(", ")
+    : "No filler words detected — excellent.";
+  $("pauseList").innerHTML = d.pauses.items.slice()
+    .sort((a, b) => b.length - a.length).slice(0, 6)
+    .map(p => `${p.length.toFixed(1)} s &nbsp;after “${esc(p.after_word)}” at ${fmt(p.time)}`).join("<br>") || "None.";
+  $("repeatList").innerHTML = Object.keys(d.vocabulary.top_repeats).length
+    ? Object.entries(d.vocabulary.top_repeats).map(([k, v]) => `${esc(k)} ×${v}`).join("&nbsp;&nbsp;·&nbsp;&nbsp;")
+    : "No heavy repetition.";
+
+  const fillerIdx = new Set(f.marks.map(m => m.index));
+  const phrase2 = new Set(f.marks.filter(m => m.word.includes(" ")).map(m => m.index));
+  let html = "";
+  d.words.forEach((w, i) => {
+    if (phrase2.has(i)) { html += `<mark>${esc(w.text)} ${esc(d.words[i + 1] ? d.words[i + 1].text : "")}</mark> `; d.words[i + 1]._skip = true; }
+    else if (w._skip) { /* consumed */ }
+    else if (fillerIdx.has(i)) html += `<mark>${esc(w.text)}</mark> `;
+    else html += esc(w.text) + " ";
+  });
+  $("transcriptBox").innerHTML = html;
+
+  drawPace(d.pace.windows);
+}
+
+const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+
+function drawPace(win) {
+  const cv = $("paceChart"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  if (!win.length) return;
+  const maxY = Math.max(200, ...win.map(w => w.wpm)) + 20;
+  const y = v => H - 14 - (v / maxY) * (H - 28);
+  const x = i => 30 + i * (W - 44) / Math.max(1, win.length - 1);
+  // sweet-spot band
+  ctx.fillStyle = "rgba(232,163,61,.13)";
+  ctx.fillRect(30, y(160), W - 44, y(120) - y(160));
+  // axis labels
+  ctx.fillStyle = "#9AA6B8"; ctx.font = "11px IBM Plex Mono, monospace";
+  [0, 100, 160, 200].forEach(v => ctx.fillText(v, 2, y(v) + 4));
+  // line
+  ctx.strokeStyle = "#E8A33D"; ctx.lineWidth = 2; ctx.beginPath();
+  win.forEach((w, i) => i ? ctx.lineTo(x(i), y(w.wpm)) : ctx.moveTo(x(i), y(w.wpm)));
+  ctx.stroke();
+  ctx.fillStyle = "#E8A33D";
+  win.forEach((w, i) => { ctx.beginPath(); ctx.arc(x(i), y(w.wpm), 3, 0, 7); ctx.fill(); });
+}
+
+/* ---------- progress ---------- */
+async function loadHistory() {
+  const r = await fetch("/api/history");
+  const items = await r.json();
+  const tb = document.querySelector("#histTable tbody");
+  tb.innerHTML = items.slice().reverse().map(it =>
+    `<tr><td class="mono">${esc(it.when)}</td><td>${esc(it.label)}</td><td class="mono">${Math.round(it.duration)} s</td>
+     <td class="mono">${it.wpm}</td><td class="mono">${it.fillers_per_min}</td><td class="mono"><b>${it.overall}</b></td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">No sessions yet.</td></tr>`;
+
+  const cv = $("trendChart"), ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (items.length < 2) return;
+  const y = v => cv.height - 16 - (v / 100) * (cv.height - 32);
+  const x = i => 30 + i * (cv.width - 50) / (items.length - 1);
+  ctx.strokeStyle = "#33415A"; [25, 50, 75, 100].forEach(v => { ctx.beginPath(); ctx.moveTo(30, y(v)); ctx.lineTo(cv.width - 20, y(v)); ctx.stroke(); });
+  ctx.fillStyle = "#9AA6B8"; ctx.font = "11px IBM Plex Mono, monospace";
+  [25, 50, 75, 100].forEach(v => ctx.fillText(v, 4, y(v) + 4));
+  ctx.strokeStyle = "#7FC48A"; ctx.lineWidth = 2; ctx.beginPath();
+  items.forEach((it, i) => i ? ctx.lineTo(x(i), y(it.overall)) : ctx.moveTo(x(i), y(it.overall)));
+  ctx.stroke();
+  ctx.fillStyle = "#7FC48A";
+  items.forEach((it, i) => { ctx.beginPath(); ctx.arc(x(i), y(it.overall), 3.5, 0, 7); ctx.fill(); });
+}
+$("clearHist").addEventListener("click", async () => {
+  if (!confirm("Delete all saved sessions?")) return;
+  await fetch("/api/history/clear", { method: "POST" });
+  loadHistory();
+});
+
+/* ---------- coach ---------- */
+$("providerSel").addEventListener("change", () => {
+  const local = $("providerSel").value === "ollama";
+  $("ollamaOpts").style.display = local ? "block" : "none";
+  $("anthropicOpts").style.display = local ? "none" : "block";
+});
+$("coachBtn").addEventListener("click", async () => {
+  if (!lastResult) { $("coachStatus").textContent = "Analyze a session first (Practice tab)."; return; }
+  $("coachStatus").innerHTML = '<span class="spinner"></span>Asking the coach…';
+  $("coachOut").style.display = "none";
+  const metrics = { pace: lastResult.pace, fillers: { counts: lastResult.fillers.counts, total: lastResult.fillers.total },
+                    pauses: { count: lastResult.pauses.count, longest: lastResult.pauses.longest },
+                    variety: lastResult.variety, vocabulary: lastResult.vocabulary, scores: lastResult.scores };
+  const r = await fetch("/api/coach", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ transcript: lastResult.transcript, metrics,
+      provider: $("providerSel").value,
+      ollama_model: $("ollamaModel").value.trim() || "llama3.2:3b",
+      api_key: $("apiKey").value.trim() }) });
+  const d = await r.json();
+  if (!d.ok) { $("coachStatus").textContent = d.error; return; }
+  $("coachStatus").textContent = "";
+  $("coachOut").textContent = d.feedback;
+  $("coachOut").style.display = "block";
+});
+</script>
+</body>
+</html>
